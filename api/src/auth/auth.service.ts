@@ -67,7 +67,7 @@ export class AuthService {
         return { user: toPublicUser(user), token };
     }
 
-    async getDefaultParser(id: string) {
+    async getUser(id: string) {
         const user = await this.userModel.findById(id).lean();
         if (!user) throw new NotFoundException('User not found');
         return toPublicUser(user);
