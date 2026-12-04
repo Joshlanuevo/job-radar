@@ -105,3 +105,20 @@ export const updateJob = (id: string, patch: { status?: JobStatus; notes?: strin
         method: 'PATCH',
         body: JSON.stringify(patch),
     });
+
+export interface User {
+    id: string;
+    email: string;
+    name: string | null;
+    picture: string | null;
+}
+
+export const getMe = () => request<User>('/auth/me');
+
+export const loginWithGoogle = (credential: string) =>
+    request<User>('/auth/google', {
+        method: 'POST',
+        body: JSON.stringify({ credential }),
+    });
+
+export const logout = () => request<void>('/auth/logout', { method: 'POST' });
