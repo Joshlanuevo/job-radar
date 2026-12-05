@@ -1,14 +1,14 @@
-import { JOB_STATUSES, WORK_SETUPS, type JobFilters, type JobStatus, type WorkSetup } from '../api';
+import { JOB_STATUSES, WORK_SETUPS, hasActiveFilters, type JobFilters, type JobStatus, type WorkSetup } from '../api';
 
 const selectClass =
     'rounded-md border border-slate-300 bg-white px-2 py-1 text-sm capitalize dark:border-slate-700 dark:bg-slate-800';
 
 export function FilterBar({ filters, onChange }: { filters: JobFilters; onChange: (f: JobFilters) => void }) {
     function set<K extends keyof JobFilters>(key: K, value: JobFilters[K]) {
-        onChange({ ...filters, [key]: value });
+        onChange({ ...filters, [key]: value, page: undefined });
     }
 
-    const hasFilters = Object.values(filters).some((v) => v !== undefined);
+    const hasFilters = hasActiveFilters(filters);
 
     return (
         <div className="flex flex-wrap items-center gap-2">

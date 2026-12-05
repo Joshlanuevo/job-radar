@@ -1,13 +1,15 @@
 import { googleLogout } from '@react-oauth/google';
 import { useEffect, useState } from 'react';
-import { filtersFromQuery, filtersToQuery, getJobs, logout, type Job, type JobFilters, type User } from '../api';
+import { filtersFromQuery, filtersToQuery, getJobs, hasActiveFilters, logout, PAGE_SIZE, type Job, type JobFilters, type User } from '../api';
 import { AddJobForm } from '../components/AddJobForm';
 import { FilterBar } from '../components/FilterBar';
 import { JobList } from '../components/JobList';
 import { ProfilePanel } from '../components/ProfilePanel';
+import { Pagination } from '../components/Pagination';
 
 export function JobsPage({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<JobFilters>(() => filtersFromQuery(window.location.search));
@@ -21,7 +23,13 @@ export function JobsPage({ user, onLogout }: { user: User; onLogout: () => void 
     getJobs(filters)
       .then((data) => {
         if (ignore) return;
-        setJobs(data);
+        // Landed past the last page (e.g. the last job on it changed status) → step back
+        if (data.items.length === 0 && data.page > 1) {
+          setFilters((f) => ({ ...f, page: data.page > 2 ? data.page - 1 : undefined }));
+          return;
+        }
+        setJobs(data.items);
+        setTotal(data.total);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -37,11 +45,11 @@ export function JobsPage({ user, onLogout }: { user: User; onLogout: () => void 
   }, [filters, reloadKey]);
 
   function handleUpdated(updated: Job) {
-    setJobs((prev) =>
-      filters.status && updated.status !== filters.status
-        ? prev.filter((j) => j._id !== updated._id) // no longer matches the filter
-        : prev.map((j) => (j._id === updated._id ? updated : j)),
-    );
+    if (filters.status && updated.status !== filters.status) {
+      setReloadKey((k) => k + 1); // left this filter → refetch so the page stays full
+      return;
+    }
+    setJobs((prev) => prev.map((j) => (j._id === updated._id ? updated : j)));
   }
 
   async function handleLogout() {
@@ -50,7 +58,7 @@ export function JobsPage({ user, onLogout }: { user: User; onLogout: () => void 
     onLogout();
   }
 
-  const hasFilters = Object.values(filters).some((v) => v !== undefined);
+  const hasFilters = hasActiveFilters(filters);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -85,11 +93,19 @@ export function JobsPage({ user, onLogout }: { user: User; onLogout: () => void 
         {loading && <p className="text-slate-500">Loading jobs…</p>}
         {error && <p className="text-red-600 dark:text-red-400">{error} (is the API running on :3000?)</p>}
         {!loading && !error && (
-          <JobList
-            jobs={jobs}
-            onUpdated={handleUpdated}
-            emptyText={hasFilters ? 'No jobs match these filters.' : 'No jobs yet. Paste a post above to get started.'}
-          />
+          <>
+            <JobList
+              jobs={jobs}
+              onUpdated={handleUpdated}
+              emptyText={hasFilters ? 'No jobs match these filters.' : 'No jobs yet. Paste a post above to get started.'}
+            />
+            <Pagination
+              page={filters.page ?? 1}
+              total={total}
+              pageSize={PAGE_SIZE}
+              onChange={(p) => setFilters((f) => ({ ...f, page: p > 1 ? p : undefined }))}
+            />
+          </>
         )}
       </main>
     </div>

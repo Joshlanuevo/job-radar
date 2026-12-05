@@ -100,16 +100,24 @@ export class JobsService {
     return { rescored: jobs.length };
   }
 
-  findAll(userId: string, query: QueryJobsDto) {
+  async findAll(userId: string, query: QueryJobsDto) {
     const filter: QueryFilter<Job> = { userId: new Types.ObjectId(userId) };
     if (query.status) filter.status = query.status;
     if (query.workSetup) filter.workSetup = query.workSetup;
     if (query.minScore !== undefined) filter.score = { $gte: query.minScore };
 
+    // _id last = tie-breaker: without a unique last key, equal scores can shuffle between pages
     const sort: Record<string, SortOrder> =
-      query.sort === 'newest' ? { createdAt: -1 } : { score: -1, createdAt: -1 };
+      query.sort === 'newest' ? { createdAt: -1, _id: -1 } : { score: -1, createdAt: -1, _id: -1 };
 
-    return this.jobModel.find(filter).sort(sort).lean();
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+
+    const [items, total] = await Promise.all([
+      this.jobModel.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+      this.jobModel.countDocuments(filter),
+    ]);
+    return { items, total, page, limit };
   }
 
   // Someone else's job → 404, not 403: don't reveal that the id exists

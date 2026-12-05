@@ -30,7 +30,22 @@ export function filtersFromQuery(search: string): JobFilters {
     const minScore = Number(p.get('minScore'));
     if (Number.isInteger(minScore) && minScore > 0 && minScore <= 100) f.minScore = minScore;
     if (p.get('sort') === 'newest') f.sort = 'newest';
+    const page = Number(p.get('page'));
+    if (Number.isInteger(page) && page > 1) f.page = page; // page 1 = no param, keeps the URL clean
     return f;
+}
+
+export const PAGE_SIZE = 5;
+
+// "Clear" button + empty text: page is not a filter
+export const hasActiveFilters = (f: JobFilters) =>
+    f.status !== undefined || f.workSetup !== undefined || f.minScore !== undefined || f.sort !== undefined;
+
+export interface JobPage {
+    items: Job[];
+    total: number;
+    page: number;
+    limit: number;
 }
 
 export interface Job {
@@ -56,6 +71,14 @@ export interface Job {
     notes: string;
     appliedAt: string | null;
     createdAt: string;
+}
+
+export interface JobFilters {
+    status?: JobStatus;
+    workSetup?: WorkSetup;
+    minScore?: number;
+    sort?: 'score' | 'newest';
+    page?: number;
 }
 
 export class ApiError extends Error {
@@ -84,8 +107,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const getJobs = (filters: JobFilters = {}) => {
-    const qs = filtersToQuery(filters);
-    return request<Job[]>(`/jobs${qs ? `?${qs}` : ''}`);
+    const params = new URLSearchParams(filtersToQuery(filters));
+    params.set('limit', String(PAGE_SIZE)); // page size is not in the URL bar, only in the request
+    return request<JobPage>(`/jobs?${params}`);
 };
 
 export const analyzeJob = (text: string, url?: string) =>
