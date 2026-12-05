@@ -3,7 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { BadGatewayException, Injectable, Logger, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
-import { ExtractedJobFromImageSchema, ExtractedJobSchema } from './extraction.schema.js';
+import { ExtractedJobFromImageSchema, ExtractedJobSchema, ResumeFactsSchema } from './extraction.schema.js';
 
 export type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/webp';
 
@@ -16,6 +16,12 @@ Rules:
 - workSetup: "WFH"/"remote" = remote; mixed office days = hybrid; office only = onsite.
 - shift: "night", "graveyard", "US hours"/"US shift" = night; stated day hours = day; otherwise unknown.
 - Skills: short canonical names ("React", "Node.js", "AWS"). requiredSkills = must-haves; niceToHave = "plus"/"preferred".`;
+
+const RESUME_PROMPT = `You read resumes and list facts for a job-matching profile.
+
+Rules:
+- skills: technical skills the person lists or clearly used (languages, frameworks, cloud, databases, tools). Short canonical names ("React", "Node.js", "AWS", "PostgreSQL"). No soft skills.
+- yearsExperience: total professional software experience in whole years, from work history dates. Exclude internships and school projects. Round down. 0 if unclear.`;
 
 @Injectable()
 export class ExtractionService {
@@ -45,16 +51,32 @@ export class ExtractionService {
     ]);
   }
 
+  async extractFromResume(pdf: Buffer) {
+    const facts = await this.run(
+      ResumeFactsSchema,
+      [
+        {
+          type: 'document',
+          source: { type: 'base64', media_type: 'application/pdf', data: pdf.toString('base64') },
+        },
+        { type: 'text', text: 'Extract the profile facts from this resume.' },
+      ],
+      RESUME_PROMPT,
+    );
+    return { ...facts, yearsExperience: Math.max(0, Math.floor(facts.yearsExperience)) };
+  }
+
   private async run<T extends z.ZodType>(
     schema: T,
     content: Anthropic.MessageParam['content'],
+    system: string = SYSTEM_PROMPT,
   ): Promise<z.infer<T>> {
     let response;
     try {
       response = await this.client.messages.parse({
         model: this.model,
         max_tokens: 4000,
-        system: SYSTEM_PROMPT,
+        system: system,
         output_config: { effort: 'low', format: zodOutputFormat(schema) },
         messages: [{ role: 'user', content }],
       });

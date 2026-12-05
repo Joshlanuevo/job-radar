@@ -122,3 +122,32 @@ export const loginWithGoogle = (credential: string) =>
     });
 
 export const logout = () => request<void>('/auth/logout', { method: 'POST' });
+
+export interface Profile {
+    resumeText: string;
+    skills: string[];
+    yearsExperience: number;
+    minSalary: number | null;
+    acceptsOnsite: boolean;
+    acceptsNightShift: boolean;
+    avoidSkills: string[];
+}
+
+export const getProfile = () => request<Profile>('/profile');
+
+export const updateProfile = (profile: Profile) =>
+    request<Profile>('/profile', {
+        method: 'PUT',
+        body: JSON.stringify(profile),
+    });
+
+export const rescoreJobs = () => request<{ rescored: number }>('/jobs/rescore', { method: 'POST' });
+
+export const extractResume = (file: File) => {
+    const form = new FormData();
+    form.append('resume', file); // same name as FileInterceptor('resume')
+    return request<{ skills: string[]; yearsExperience: number }>('/profile/resume', {
+        method: 'POST',
+        body: form,
+    });
+};

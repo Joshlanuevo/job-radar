@@ -4,6 +4,7 @@ import { filtersFromQuery, filtersToQuery, getJobs, logout, type Job, type JobFi
 import { AddJobForm } from '../components/AddJobForm';
 import { FilterBar } from '../components/FilterBar';
 import { JobList } from '../components/JobList';
+import { ProfilePanel } from '../components/ProfilePanel';
 
 export function JobsPage({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -74,6 +75,8 @@ export function JobsPage({ user, onLogout }: { user: User; onLogout: () => void 
             </button>
           </div>
         </header>
+
+        <ProfilePanel onSaved={() => setReloadKey((k) => k + 1)} />
 
         <AddJobForm onAdded={() => setReloadKey((k) => k + 1)} />
 

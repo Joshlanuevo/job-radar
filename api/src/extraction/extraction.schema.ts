@@ -24,3 +24,10 @@ export const ExtractedJobFromImageSchema = z.object({
 });
 
 export type ExtractedJobFromImage = z.infer<typeof ExtractedJobFromImageSchema>;
+
+export const ResumeFactsSchema = z.object({
+  skills: z.array(z.string()),
+  yearsExperience: z.number(),
+});
+
+export type ResumeFacts = z.infer<typeof ResumeFactsSchema>;
