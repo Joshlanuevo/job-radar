@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://jobradar-api.onrender.com/:path*" }
+    { "source": "/api/:path*", "destination": "https://jobradar-api-hx6k.onrender.com/:path*" }
   ]
 }
