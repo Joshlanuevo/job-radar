@@ -1,11 +1,11 @@
-import { Body, Controller, Get, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import { SESSION_COOKIE, sessionCookieOptions } from './auth.constants.js';
-import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { GoogleLoginDto } from './dto/google-login.dto.js';
+import { Public } from './public.decorator.js';
 
 @Controller('auth')
 export class AuthController {
@@ -18,6 +18,7 @@ export class AuthController {
     this.isProd = config.get('NODE_ENV') === 'production';
   }
 
+  @Public()
   @Post('google')
   @HttpCode(200)
   async google(@Body() dto: GoogleLoginDto, @Res({ passthrough: true }) res: Response) {
@@ -27,11 +28,11 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(AuthGuard)
   me(@CurrentUser() userId: string) {
     return this.auth.getUser(userId);
   }
 
+  @Public()
   @Post('logout')
   @HttpCode(204)
   logout(@Res({ passthrough: true }) res: Response) {

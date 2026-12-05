@@ -1,7 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { SchemaTypes, Types } from 'mongoose';
 
 @Schema({ timestamps: true })
 export class Profile {
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'User', required: true, unique: true })
+  userId: Types.ObjectId; // one profile per user
+  
   @Prop({ type: String, default: '' })
   resumeText: string;
 

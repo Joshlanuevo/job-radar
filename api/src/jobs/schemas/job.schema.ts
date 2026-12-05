@@ -1,9 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import { JobSource, JobStatus, Shift, WorkSetup } from '../job.enums.js';
 
 @Schema({ timestamps: true })
 export class Job {
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'User', required: true })
+  userId: Types.ObjectId;
+
   @Prop({ type: String, enum: JobSource, required: true })
   source: JobSource;
 
@@ -64,13 +67,14 @@ export class Job {
   @Prop({ type: Date, default: null })
   appliedAt: Date | null;
 
-  @Prop({ required: true, unique: true })
+  @Prop({ required: true })
   contentHash: string;
 }
 
 export type JobDocument = HydratedDocument<Job>;
 export const JobSchema = SchemaFactory.createForClass(Job);
 
-// list sorting/filtering
-JobSchema.index({ score: -1 });
-JobSchema.index({ status: 1, score: -1 });
+// Same post can be saved by different users, but only once per user
+JobSchema.index({ userId: 1, contentHash: 1 }, { unique: true });
+JobSchema.index({ userId: 1, score: -1 });
+JobSchema.index({ userId: 1, status: 1, score: -1 });
